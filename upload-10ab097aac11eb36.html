@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>ETF 現金流</title>
+<meta name="claude:search" content="手機版的 ETF 配息計畫頁。上面三個分頁可以切換現行版、混合版和 GM 版。每版都先看到今天要不要買、買什麼、買幾股，再看三版比較、分批時間、每月大約領多少、錢放在哪裡和最壞的情況。填入總額會重算股數，也能記錄買好的批次。舊計畫放在最下面，不要照著買。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#dfe9e2">
+<style>
+:root{color-scheme:light;--bg:#fff;--desk:#dfe9e2;--panel:#eff4f0;--ink:#10231b;--soft:#43564c;--line:#c6d4cb;--dusk:#5e8a76;--green:#00694b;--red:#c4122f;--gut:max(16px,calc((100vw - 640px)/2))}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--desk)}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 system-ui,"Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
+section{padding:40px var(--gut)}
+h1{font-size:18px;font-weight:700;margin:0}
+h2{text-wrap:balance;font-size:26px;line-height:1.35;font-weight:700;margin:0 0 6px}
+h3{font-size:20px;line-height:1.4;margin:32px 0 4px}
+p{margin:0}
+b{font-weight:700}
+small,.s{font-size:16px;color:var(--soft)}
+ul,ol{list-style:none;margin:0;padding:0}
+button,.btn{font:inherit;font-weight:700;min-height:54px;border-radius:10px;border:2px solid var(--green);background:none;color:var(--green);padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.acts{display:flex;gap:10px;margin-top:14px}
+.acts>*{display:block;flex:1 1 0;line-height:1.5;padding:11px 8px}
+.panel{background:var(--panel)}
+.meter{height:12px;border-radius:2px;background:var(--line);margin:8px 0;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--dusk)}
+details>summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.more::after{content:"";display:inline-block;width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:0 4px 4px 10px}
+details[open] .more::after,details[open]>.more::after{transform:rotate(-135deg);margin-bottom:-1px}
+.more{color:var(--green);font-weight:700}
+
+/* 首屏：一張日曆紙。綠色是今天沒事，紅色是今天要動作 */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px var(--gut);background:var(--desk)}
+header .s{font-size:15px}
+#fnext{background:var(--desk);padding-block:2px 28px}
+.leaf{--c:var(--green);background:var(--bg);border-radius:4px 4px 14px 14px;box-shadow:0 2px 0 #b9cbc0,0 5px 0 -1px #fff,0 7px 0 -1px #b9cbc0;padding-bottom:16px}
+.leaf.act{--c:var(--red)}
+#fday{background:var(--c);color:#fff;font-weight:700;font-size:18px;line-height:1.4;padding:9px 16px 13px;border-radius:4px 4px 0 0;position:relative}
+#fday::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:radial-gradient(circle at 50% 50%,#fff 1.6px,transparent 2px) 0 0/12px 4px}
+.leaf>*{margin-inline:16px}
+.leaf>#fday{margin-inline:0}
+#fnote{background:var(--desk);border-radius:8px;padding:8px 12px;margin-top:12px;font-weight:700}
+#fleft{color:var(--c);font-size:clamp(44px,14.2vw,68px);line-height:1.15;font-weight:800;margin-top:10px}
+#fwhen{font-size:20px;line-height:1.45;font-weight:700}
+.cols{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:var(--soft);font-size:15px;line-height:1.5}
+#forders{border-block:2px solid var(--ink)}
+#forders li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;line-height:1.4}
+#forders li+li{border-top:1px solid var(--line)}
+#forders b{display:block;font-size:24px;line-height:1.3}
+#forders .r{flex:none;text-align:right}
+#forders span{font-size:16px}
+.pair{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;font-weight:700}
+.pair span{font-weight:400}
+.leaf>.pair{border-bottom:1px solid var(--line)}
+#fnact .btn,#fnact button{border-color:var(--c);color:var(--c)}
+#fnact .go{background:var(--c);color:#fff}
+#how{margin-top:12px}
+#how summary{padding:8px 0;text-align:center}
+#how ol{counter-reset:n;padding-bottom:4px}
+#how li{counter-increment:n;padding:9px 0 9px 36px;position:relative;border-top:1px solid var(--line)}
+#how li::before{content:counter(n);position:absolute;left:4px;font-weight:800;color:var(--c);font-size:20px;line-height:1.45}
+
+#tot .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:9px}
+#tot label{margin:0;font-weight:400}
+#tot .in{white-space:nowrap;display:flex;align-items:center;gap:8px;flex:none;font-weight:700}
+#tot input{width:112px;text-align:right;font-weight:700;margin:0;min-height:48px;font-size:22px;padding:4px 10px}
+#tmsg{font-size:15px;line-height:1.5;margin-top:4px}
+#tmsg.eg{color:var(--red);font-weight:700}
+
+#ftotbar{display:flex;gap:5px;margin:12px 0 4px}
+#ftotbar i{flex:1;height:12px;border-radius:2px;background:var(--line)}
+#ftotbar i.y{background:var(--green)}
+#ftime{margin-top:12px}
+#ftime>li{border-top:2px solid var(--ink);padding:14px 0 6px}
+#ftime .d{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#ftime .d b{font-size:22px;line-height:1.4}
+#ftime .d span{flex:none;font-size:16px;color:var(--soft)}
+#ftime .on .d span{color:var(--red);font-weight:700}
+#ftime .ok .d span{color:var(--green);font-weight:700}
+#ftime .o{display:flex;justify-content:space-between;gap:10px}
+#ftime .o span:last-child{flex:none;font-weight:700}
+#ftime .more{display:block;font-size:16px;padding:7px 0}
+#ftime .why{padding-bottom:12px}
+
+.big{font-size:clamp(44px,14.2vw,64px);font-weight:800;line-height:1.2;color:var(--green)}
+.big span{font-size:24px}
+#fcase{margin-top:18px}
+#fcase li{padding:9px 0}
+#fcase .o{display:flex;justify-content:space-between;align-items:baseline;gap:12px;line-height:1.45}
+#fcase .o b{flex:none;font-size:20px}
+#fcase .meter{height:16px;background:none;margin:5px 0 0}
+#fcase .meter i{background:var(--green);border-radius:2px}
+#fcase li+li .meter i{background:var(--dusk)}
+#fsave{border-left:6px solid var(--green);background:var(--bg);padding:14px 16px;margin-top:22px}
+#fsave b{display:block;font-size:20px}
+#fbars{margin-top:12px}
+#fbars div{display:grid;grid-template-columns:3em minmax(0,1fr) 5.4em;align-items:center;gap:8px;line-height:1.9}
+#fbars i{display:block;height:16px;background:var(--dusk);border-radius:2px;min-width:2px}
+#fbars b{text-align:right;font-variant-numeric:tabular-nums}
+
+#falloc{margin-top:10px}
+#falloc li{display:grid;grid-template-columns:4.3em minmax(0,1fr);gap:0 10px;padding:14px 0;border-top:1px solid var(--line)}
+#falloc li:first-child{border-top:0}
+#falloc .p{font-size:30px;font-weight:800;line-height:1.25;color:var(--green);grid-row:span 3}
+#falloc b{line-height:1.45}
+#falloc .meter{margin:0 0 6px;height:8px}
+#falloc .meter i{background:var(--green)}
+
+#frisk li{padding:20px 0;border-top:1px solid var(--line)}
+#frisk li:first-child{border-top:0}
+#frisk h3{margin:0;font-size:18px;font-weight:400}
+#frisk b{display:block;font-size:25px;line-height:1.35;margin:2px 0 4px}
+.ten{display:flex;gap:6px;margin:8px 0}
+.ten i{flex:0 1 26px;aspect-ratio:1;border-radius:50%;border:2px solid var(--green)}
+.ten .y{background:var(--green)}
+#toold{padding-block:20px 28px}
+#toold button{width:100%;margin-top:8px;color:var(--soft);border-color:var(--line);font-weight:400}
+
+footer{padding:28px var(--gut) 40px;background:var(--desk);font-size:16px;color:var(--soft)}
+footer>*+*{margin-top:12px}
+footer a{color:var(--green)}
+#sync{color:var(--ink);font-weight:700}
+
+dialog{width:min(440px,calc(100vw - 24px));max-height:90dvh;overflow:auto;border:0;border-radius:14px;background:#fff;color:var(--ink);padding:22px 18px}
+dialog::backdrop{background:#10231bb3}
+label{display:block;margin-top:14px;font-weight:700}
+input{font:inherit;font-size:19px;width:100%;min-height:52px;border:2px solid var(--dusk);border-radius:8px;padding:6px 12px;background:#fff;color:var(--ink);margin-top:4px}
+dialog .go{background:var(--green);color:#fff}
+#err{color:var(--red);font-weight:700;margin-top:10px}
+#del{width:100%;margin-top:10px;border:0;color:var(--red)}
+
+#pick{background:var(--desk);padding:0 var(--gut) 14px;position:sticky;top:0;z-index:2}
+#pick div{display:flex;gap:6px}
+#pick button{flex:1 1 0;display:block;padding:7px 2px 6px;min-height:58px;border-color:transparent;background:#c6d6cb;color:var(--ink);font-size:18px;line-height:1.3}
+#pick button small{display:block;font-weight:400;font-size:14px;color:inherit}
+#pick button[aria-pressed=true]{background:var(--ink);color:#fff}
+#fnext{padding-top:0}
+#fdesc{margin-bottom:12px;line-height:1.5}
+#fmine{background:#fff;border-left:6px solid var(--red);padding:10px 12px;margin-bottom:12px;font-size:16px}
+#fcmp{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:14px}
+#fcmp thead th{text-align:center;font-size:17px;padding:8px 2px;border-bottom:2px solid var(--ink)}
+#fcmp .q th{text-align:left;font-weight:400;font-size:16px;line-height:1.45;padding:12px 0 2px}
+#fcmp .v td{text-align:center;font-weight:700;font-size:17px;line-height:1.35;padding:6px 2px 12px;border-bottom:1px solid var(--line)}
+#fcmp .me{background:#d5e5da}
+#fcmp .v .me{background:#d5e5da}
+#fcmpn{margin-top:14px}
+#fcmpn p+p{margin-top:10px}
+
+footer p:empty{display:none}
+
+/* 舊版計畫 */
+#oldbar{background:var(--red);color:#fff;padding-block:16px;font-weight:700}
+#oldbar button{width:100%;margin-top:10px;background:#fff;color:var(--red);border-color:#fff}
+#oslot{padding:12px var(--gut)}
+#oldv h2{font-size:21px}
+.sw{display:flex;margin:4px var(--gut) 14px;background:var(--panel);border-radius:10px;padding:3px}
+.sw button{border:0;min-height:44px;border-radius:8px;padding:10px 4px;font-size:16px;line-height:1.5;color:var(--soft);display:block;flex:1 1 0;white-space:nowrap}
+.sw button[aria-pressed=true]{background:var(--soft);color:#fff}
+#oldv section{padding-block:26px}
+#next{background:var(--panel)}
+#when{font-weight:700}
+#left{font-size:30px;line-height:1.3;font-weight:700;color:var(--red);margin-bottom:8px}
+#oldv .big{color:var(--ink);font-weight:400}
+#bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:16px 0 14px}
+#bars div{display:flex;flex-direction:column;justify-content:flex-end;height:170px;text-align:center;font-size:14px;line-height:1.5}
+#bars i{display:block;background:var(--dusk);min-height:2px}
+#bars span{color:var(--soft);border-top:1px solid var(--dusk)}
+#time>li{border-top:1px solid var(--line);padding:16px 0}
+#time>li:first-child{border-top:0}
+#time .d,#time .o,#alloc .o,.chk .o{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#time .d b{font-size:20px}
+#time .d span,#time .o span:last-child,#alloc .o span:last-child,.chk .o span:last-child{flex:none}
+#time .info{color:var(--soft);font-size:16px}
+#stop{margin-top:14px}
+#stop li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding:12px 0}
+#alloc li{padding:10px 0}
+.chk li{border-top:1px solid var(--line);padding:12px 0}
+#cmp button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;border-color:var(--line);color:var(--ink);margin-top:10px;font-weight:400;padding:12px 14px}
+#cmp button[aria-current=true]{border-color:var(--green)}
+#cmp small{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header><h1>ETF 現金流</h1><span class="s" id="tag"></span></header>
+
+<main id="fin">
+<nav id="pick" aria-label="選擇版本"><div>
+  <button type="button" data-v="final">現行版<small>目前建議</small></button><button type="button" data-v="mix">混合版<small>升息時跌較少</small></button><button type="button" data-v="gm">GM 版<small>配息最少</small></button>
+</div></nav>
+<section id="fnext">
+  <p id="fdesc"></p><p id="fmine" hidden></p>
+  <div class="leaf" id="leaf">
+    <p id="fday"></p><p id="fnote" role="status" hidden></p>
+    <p id="fleft"></p><p id="fwhen"></p>
+    <div id="fbuy">
+      <div class="cols"><span>買什麼</span><span>買幾股</span></div>
+      <ul id="forders"></ul>
+    </div>
+    <p class="pair" id="fend"><span>最晚哪天買</span><b id="fdue"></b></p>
+    <div id="fslot"><div id="tot">
+      <div class="row"><label for="total">總共要投入</label><span class="in"><input id="total" inputmode="decimal" autocomplete="off" placeholder="100">萬元</span></div>
+      <p class="s" id="tmsg" role="status"></p>
+    </div></div>
+    <div class="acts" id="fnact"><button type="button" id="fnrec">我買好了</button><a class="btn" id="fncal" target="_blank" rel="noopener">加到日曆</a></div>
+    <details id="how"><summary class="more">第一次買？看怎麼下單</summary><ol id="hows"></ol></details>
+  </div>
+</section>
+<section class="panel">
+  <h2>三個版本差在哪裡？</h2>
+  <p id="fcmps"></p>
+  <table id="fcmp"></table>
+  <div id="fcmpn"></div>
+</section>
+<section>
+  <h2 id="fbt"></h2>
+  <p id="fprog"></p>
+  <div id="ftotbar" role="img"></div>
+  <ul id="ftime"></ul>
+</section>
+<section class="panel">
+  <h2>每個月大約領多少？</h2>
+  <p class="big"><b id="favg"></b> <span>元</span></p>
+  <p id="flow2"></p>
+  <h3 id="fch"></h3>
+  <ul id="fcase"></ul>
+  <p class="s" id="fcn"></p>
+  <p id="fsave"></p>
+</section>
+<section id="fyear">
+  <h2 id="fyh"></h2>
+  <p>開始時還在分批買，所以年初領得少。每個月也不一樣多。</p>
+  <div id="fbars" role="img"></div>
+</section>
+<section class="panel">
+  <h2>錢放在哪裡？</h2><ul id="falloc"></ul>
+</section>
+<section>
+  <h2>最壞會怎樣？</h2>
+  <ul id="frisk"></ul>
+</section>
+</main>
+<div id="oldv" hidden>
+<section id="oldbar">這是 12/24 的舊計畫，和現在的三個版本都不同。不要照著買。<button type="button" id="back">回到現在的三個版本</button></section>
+<div id="oslot"></div>
+<div class="sw" role="group" aria-label="選擇計畫">
+  <button id="t-bal" type="button">平衡</button><button id="t-cash" type="button">最高現金流</button><button id="t-profit" type="button">最大獲利</button>
+</div>
+<section id="next">
+  <p id="when"></p><p id="left"></p><ul id="orders"></ul><p id="tip"></p>
+</section>
+
+<section id="flow">
+  <h2>全部買完後，平均每月約領</h2>
+  <p class="big"><b id="avg" style="font-weight:300"></b> <span>元</span></p>
+  <p class="s" id="hi"></p>
+  <h2 style="margin-top:28px" id="yh"></h2>
+  <p class="s">每月估計入帳，單位是萬元。分批買，所以年初比較少。</p>
+  <div id="bars" role="img"></div>
+  <p id="inv"></p><div class="meter"><i id="invbar"></i></div><p class="s" id="got"></p>
+</section>
+
+<section id="signal" class="chk">
+  <h2>2027 年底可能變成多少</h2>
+  <p class="s">假設用 12/24 的價格全部買完，粗略估計，不是預測。</p>
+  <ul id="scen"></ul>
+</section>
+
+<section class="panel">
+  <h2>2027 年市場怎麼看</h2>
+  <ul id="mkt" class="chk"></ul>
+</section>
+
+<section id="when2">
+  <h2 id="th"></h2><p class="s" id="tn"></p><ul id="time"></ul>
+</section>
+
+<section class="panel" id="stopsec">
+  <h2 id="sh"></h2>
+  <p id="sn"></p>
+  <ul id="stop"></ul>
+</section>
+
+<section id="allocsec">
+  <h2>資金怎麼分</h2><p class="s" id="vnote"></p><ul id="alloc"></ul>
+</section>
+
+<section class="panel" id="cmp">
+  <h2>三種計畫比一比</h2>
+  <p class="s">壞情況是粗估，算法寫在各自頁尾。</p>
+  <div id="cmpl"></div>
+</section>
+
+</div>
+<section id="toold"><p class="s" id="oldrec"></p><button type="button" id="goold">看 12/24 的舊計畫（不要照著買）</button></section>
+<footer>
+  <p id="sync" role="status"></p>
+  <p>金額都是估算，不是保證，也不是投資建議。這個網頁不會更新股價，股數用 2026/12/24 前後的收盤價算，下單前請看當天的價格。</p>
+  <p id="risk"></p>
+  <p id="asof"></p>
+  <details><summary class="more">資料從哪裡來</summary><p id="src"></p><p>內容依 2026/12/24 到 12/28 查到的資料整理，不會自動更新。</p></details>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <form id="form" novalidate>
+    <h2 id="dt"></h2>
+    <p style="font-size:16px">已經先填好估計的金額，請照成交單改。沒買的填 0。</p>
+    <div id="fields"></div>
+    <label for="f-date">買進日期<input id="f-date" type="date"></label>
+    <p id="err" role="alert" hidden></p>
+    <div class="acts"><button type="button" id="cancel">取消</button><button class="go" id="save">儲存</button></div>
+    <button type="button" id="del">刪除這筆紀錄</button>
+  </form>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+// r 年配息率估計、hi 近一年實際配息率、p 收盤價、ex 2027 除息日估計（依 2026 年實際日期推估）、lag 發放月差
+const early=['01-06',...['02','03','04','05','06','07','08','09','10','11','12'].map(m=>m+'-03')];
+const mid=['01','02','03','04','05','06','07','08','09','10','11','12'].map(m=>m+'-17');
+const q4=['03-17','06-21','09-20','12-20'];
+const q3=['03-16','06-16','09-16','12-16'];
+const E={
+ '00985B':{n:'群益ESG投等債0-5',r:.0577,p:10.41,ex:early,lag:0,f:'每月配息'},
+ '00945B':{n:'凱基美國非投等債',r:.0749,p:14.58,ex:mid,lag:1,f:'每月配息'},
+ '00953B':{n:'群益優選非投等債',r:.0785,p:9.63,ex:early,lag:0,f:'每月配息'},
+ '00981B':{n:'第一金優選非投債',r:.0842,p:8.95,ex:mid,lag:1,f:'每月配息'},
+ '00859B':{n:'群益0-1年美債',r:.044,p:42.18,ex:q3,lag:1,f:'1、4、7、10 月入帳'},
+ '00937B':{n:'群益ESG投等債20+',r:.0605,p:14.27,ex:early.map((d,i)=>d.slice(0,2)+(i?'-17':'-20')),lag:1,f:'每月入帳'},
+ '00697B':{n:'元大美債7-10',r:.035,p:35.95,ex:q4,lag:1,f:'1、4、7、10 月入帳'},
+ '00713':{n:'元大台灣高息低波',r:.05,hi:.0738,p:57.5,ex:q4,lag:1,f:'1、4、7、10 月入帳'},
+ '00646':{n:'元大S&P500',r:0,p:76.25,ex:[],lag:0,f:'美股 500 大，不配息'},
+ '0050':{n:'元大台灣50',r:.0184,p:89.25,ex:['01-22','07-21'],lag:1,f:'台股 50 大，台積電約占六成'},
+ '00662':{n:'富邦NASDAQ',r:0,p:23.68,ex:[],lag:0,f:'美國大型科技股，不配息'},
+ '00830':{n:'國泰費城半導體',r:0,p:72.4,ex:[],lag:0,f:'美國半導體，每年 1 月配息'},
+ '00919':{n:'群益台灣精選高息',r:.06,hi:.1596,p:25.87,ex:q3,lag:1,f:'1、4、7、10 月入帳'},
+ '0056':{n:'元大高股息',r:.05,hi:.1114,p:44.32,ex:['01-22','04-22','07-21','10-22'],lag:1,f:'2、5、8、11 月入帳'},
+ '00878':{n:'國泰永續高股息',r:.05,hi:.1217,p:27.45,ex:['02-18','05-18','08-17','11-17'],lag:1,f:'3、6、9、12 月入帳'},
+ '00685L':{n:'群益臺灣加權正2',r:0,p:7.53,ex:[],lag:0,f:'台股兩倍，不配息'},
+ '00670L':{n:'富邦NASDAQ正2',r:0,p:169.9,ex:[],lag:0,f:'那斯達克 100 兩倍，不配息'}};
+const nm=s=>s.replace(/(?<![\dA-Z])(00\d{2,4}[BL]?)(?![\dA-Z])/g,(m,c)=>E[c]&&!s.includes(c+' '+E[c].n)?c+' '+E[c].n+' ':m).replace(/ +([，。、])/g,'$1').replace(/  +/g,' ');
+const FED='當天清晨聯準會公布利率，看完再下單。';
+const D=[{id:'b1',d:'2027-01-05',by:1,cal:'2027-01-04'},{id:'b2',d:'2027-01-28'},{id:'b3',d:'2027-03-18'},{id:'b4',d:'2027-06-10'},{id:'b5',d:'2027-09-16'}];
+// 比例，合計 1
+// 三個版本共用：r 用過去一年的實際配息、lo 用近兩年最低配息，都除以 12/24 收盤價 p
+const F={
+ '00937B':{r:.0605,lo:.0605,p:14.27,f:'借錢給信用較好的大公司，20 年以上才到期。每個月入帳。'},
+ '00985B':{r:.0577,lo:.0553,p:10.41,f:'借錢給信用較好的大公司，5 年內到期。每個月入帳。'},
+ '0056':{r:.0865,lo:.0774,p:44.76,f:'配息較高的台灣股票。2、5、8、11 月入帳。'},
+ '00919':{r:.0963,lo:.0826,p:26.16,f:'配息較高的台灣股票。1、4、7、10 月入帳。'},
+ '0050':{r:.0116,lo:.0116,p:89.25,f:'台灣最大的 50 家公司。配息少，主要靠股價成長。'},
+ '00646':{r:0,lo:0,p:77.1,f:'美國最大的 500 家公司。不配息，靠股價成長。'},
+ '00662':{r:0,lo:0,p:23.68,f:'美國大型科技股。不配息，靠股價成長。'}};
+const DF=[{id:'f1',s:'2026-12-28',d:'2027-01-08',t:'要在「除息日」前買，才領得到那一次的配息。一月的除息日還沒公告，往年在 1/20 到 1/22 前後。'},
+ {id:'f2',s:'2027-01-11',d:'2027-01-21',t:'在這之前買，才領得到一月的配息。1/21 是估計的，元大還沒公告，公告後要再看一次日期。'},
+ {id:'f3',s:'2027-01-28',d:'2027-01-29',t:'美國聯準會在台灣時間 1/28 凌晨公布利率，會影響債券價格，所以看到結果再買。2/2 到 2/10 春節休市，所以 1/29 前買完。'},
+ {id:'f4',s:'2027-02-11',d:'2027-02-26',t:'春節休市到 2/10，2/11 開市後再買。'},
+ {id:'f5',s:'2027-03-02',d:'2027-03-10',t:'00919 群益台灣精選高息往年在 3/17 前後除息。在那之前買完，才領得到那一次的配息。'}];
+// GM 沒寫確切日期：lab 是原本的說法，d 只給內部排序用
+const DG=[{id:'g1',d:'2026-12-28',lab:'先買',due:'GM 沒寫',t:'GM 說先買總金額的 50%，另外 20% 也先放在這裡，所以合起來是 70%。那 20% 以後可能移去別的地方，移走後配息會更少。想領一月的配息，最晚 1/5 買。'},
+ ...[1,2,3].map(k=>({id:'g'+(k+1),d:'2027-01-28',lab:`1/28 前後，第 ${k} 次`,due:'GM 只寫 1/28 前後',t:'GM 說在 1/28 聯準會公布利率的前後，分三次買美股。沒有寫是哪三天，也沒有寫每次多少，這裡先平均分。'}))];
+const V={
+ final:{g:'final',D:DF,n:'現行版',cash:.09,w:{'00937B':.4,'0056':.25,'00919':.2,'0050':.06},y:[.0672,.0622],
+  desc:'配息最多。長期利率上升時，跌得也比較多。',
+  o:[{'00937B':.2},{'0056':.13},{'00937B':.2},{'0056':.12,'00919':.095,'0050':.03},{'00919':.105,'0050':.03}]},
+ mix:{g:'final',D:DF,n:'混合版',cash:.09,w:{'00937B':.2,'00985B':.2,'0056':.25,'00919':.2,'00646':.06},y:[.0658,.0607],
+  desc:'配息只少一點，長期利率上升時跌得比較少。第 1、2 批和現行版一樣。',
+  o:[{'00937B':.2},{'0056':.13},{'00985B':.2},{'0056':.12,'00919':.095,'00646':.03},{'00919':.105,'00646':.03}]},
+ gm:{g:'gm',D:DG,n:'GM 版',cash:0,w:{'00985B':.7,'00646':.2,'00662':.1},y:[.0387,.0387],
+  desc:'跌得最少，但配息只有約 3.9%，不夠每年領 6%。',
+  o:[{'00985B':.7},...[1,2,3].map(()=>({'00646':.2/3,'00662':.1/3}))]},
+ plus:{g:'bal',cash:.1,o:[{'00985B':.2},{'00985B':.15,'00697B':.05,'00878':.05},{'00985B':.1,'00697B':.05,'00713':.05,'00646':.05},{'00878':.05,'00713':.05},{'00878':.05,'00646':.05}],
+  t:['1/5 是領到 00985B 一月配息的最後買進日。',FED,FED+'這是最後一批債券。',FED,FED+'這是最後一批。'],bad:.16,
+  note:'不放非投等債。改放一成美國公債，股市大跌時比較可能撐住；再放一成美股，不全押台灣。',
+  risk:'壞情況粗估：股市跌三成、台幣升 5%、利率再升 1 個百分點，全部同時發生，帳面會少約 16%。'},
+ cash:{g:'cash',cash:.05,o:[{'00985B':.25,'00953B':.1},{'00985B':.2,'00919':.05},{'00919':.05,'00878':.05,'0056':.05},{'00919':.05,'0056':.05},{'00919':.05,'00878':.05}],
+  t:['1/5 是領到 00985B、00953B 一月配息的最後買進日。00953B 查到時溢價 0.47%，快到上限，下單前要看。',FED+'這是最後一批債券。',FED,FED,FED+'這是最後一批。'],bad:.17,
+  note:'非投等債只留一成。投等債 45%，台股高股息四成，是現金流的兩個來源。',
+  risk:'壞情況粗估：台股跌三成、台幣升 5%、非投等債跌一成、利率再升 1 個百分點，全部同時發生，帳面會少約 17%。'},
+ profit:{g:'profit',cash:0,o:[{},...[0,1,2,3].map(()=>({'0050':.15,'00662':.05,'00830':.05}))],
+  t:['',FED+'00830 在一月下旬配息，除息後再買。',FED,FED,FED+'這是最後一批，前面跌到加碼點就會提早買完。'],bad:.36,
+  note:'台股六成、美股四成，都是一倍的 ETF。沒有放兩倍的，因為大跌時會跌掉一半以上，很難等回來。',
+  risk:'壞情況粗估：0050 跌三成、00662 跌三成五、00830 跌四成五、台幣升 5%，全部同時發生，帳面會少約 36%。遇到更大的崩盤會跌更多。'}};
+const INFO=[{d:'2027-01-22',c:'0056',t:'0056 預計除息，2/23 發放',s:'日期待元大投信公告。不必搶在前面買，股價會同步扣掉配息。'},{d:'2027-02-02',t:'台股春節休市到 2/10',s:'2/11 開盤。'}];
+const MK=[
+ ['利率','聯準會現在 4.00–4.25%，官員預估 2027 年再升兩到三次。瑞銀認為市場多半已經反映，現在可以鎖住公債利率；富達和法國巴黎銀行對美國公債都是中性。'],
+ ['台股','看法差很多。高盛 11 月降為中性，上看 5 萬點；九家投顧看 5.2 萬到 5.7 萬；張錫教授看 6 萬。低點多在 3.3 萬到 3.75 萬，富邦投顧看在第二季，中信投顧看在第三季。12/24 收在 38,040。'],
+ ['美股','標普 500 目標從摩根大通的 7,700 到德意志銀行的 9,000，平均約 8,250。12/23 收在 7,378。最大的分歧是 AI 投資能不能賺回來。'],
+ ['非投等債','11 月違約率 3.28%，高於長期平均。今年含息報酬 00953B 約 6%（到 11/27），00985B 約 6.7%（到 12/24），多冒的風險沒有多賺。'],
+ ['台幣','現在約 33 元兌 1 美元。法國外貿銀行看 2027 年底升到 31.68，彭博認為台幣還有壓力。台幣升值，美元資產換回台幣會變少。']];
+const SO={bal:'所以投等債只買 5 年內到期的，分三次買，利率和匯率都不押在同一天。台股和美股分四次買到 9 月。',cash:'所以把大部分非投等債換成短天期投等債，再用台股高股息補現金流。台股分四次買，避開上半年一次買在高點。',profit:'所以分四次買，不猜低點。跌到投顧預測的低點就提早買，漲到預測的高點就分批賣。'};
+
+const LS='etf-cashflow-pub-v1';
+let total=1e6,set=false,ver='final',tab='final',oldVer='plus',led={bal:{},cash:{},profit:{},final:{},gm:{}},cur=null,note='';
+try{const c=JSON.parse(localStorage.getItem(LS)||'{}');
+  led={bal:c.recs||{},cash:c.led?.cash||{},profit:c.led?.profit||{},final:c.led?.final||{},gm:c.led?.gm||{}};
+  if(['final','mix','gm'].includes(c.tab))ver=tab=c.tab;
+  if(['plus','cash','profit'].includes(c.ver))oldVer=c.ver;
+  if(c.total>=1e5&&c.total<=1e9){total=c.total;set=true}}catch{}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify({recs:led.bal,led:{cash:led.cash,profit:led.profit,final:led.final,gm:led.gm},ver:oldVer,tab,total:set?total:null}));return true}catch{return false}};
+const R=()=>led[V[ver].g];
+
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const U=s=>Date.UTC(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8)), days=(a,b)=>Math.round((U(b)-U(a))/864e5);
+const wd=s=>'日一二三四五六'[new Date(U(s)).getUTCDay()], md=s=>`${+s.slice(5,7)}月${+s.slice(8)}日（${wd(s)}）`;
+const wan=n=>(Math.round(n/100)/100).toLocaleString('en-US',{maximumFractionDigits:2})+' 萬', yuan=n=>Math.round(n).toLocaleString('en-US');
+const lots=(c,a)=>{const n=Math.floor(a/(E[c].p*1000));return n?`約 ${n} 張`:'不到 1 張'};
+const amt=(b,c)=>{const v=R()[b]?.amt?.[c];return typeof v==='number'&&isFinite(v)?v:null};
+const isF=()=>!!V[ver].D, DD=()=>V[ver].D||D;
+// 最終計畫的股數：湊成整張，差超過兩成就改用零股
+const sh=(c,a)=>{const n=a/F[c].p,k=Math.round(n/1000);
+  if(ver==='gm'){const f=Math.floor(n/1000)*1000;return f&&f/n>.95?f:Math.max(1,Math.floor(n/10)*10)} // 沒有現金可補，只能往下取
+  return k&&Math.abs(k*1000/n-1)<=.2?k*1000:Math.max(1,Math.floor(n/10)*10)};
+const plan=i=>Object.entries(V[ver].o[i]).map(([c,a])=>isF()?[c,sh(c,a*total)*F[c].p,sh(c,a*total)]:[c,a*total]);
+const rate=c=>isF()&&F[c]?F[c].r:E[c].r;
+const has=i=>i<V[ver].o.length&&Object.keys(V[ver].o[i]).length>0, num=i=>V[ver].o.slice(0,i+1).filter(o=>Object.keys(o).length).length;
+// 舊計畫買過、新計畫沒有的，也照樣列出來
+const old=i=>Object.entries(R()[DD()[i].id]?.amt||{}).filter(([c,a])=>a>0&&Object.hasOwn(E,c)&&!(c in (V[ver].o[i]||{})));
+// 最終三版：有紀錄就算買過，換版本後照樣顯示當時買的
+const rec=i=>isF()&&Object.keys(R()[DD()[i].id]?.amt||{}).some(c=>Object.hasOwn(E,c))?Object.keys(R()[DD()[i].id].amt).filter(c=>Object.hasOwn(E,c)):null;
+const codes=i=>rec(i)||plan(i).map(x=>x[0]);
+const done=i=>rec(i)?true:plan(i).every(([c])=>amt(DD()[i].id,c)!==null);
+const dayOf=b=>/^\d{4}-\d\d-\d\d$/.test(R()[b]?.date)?R()[b].date:null;
+const why=i=>i===0&&amt('b1','00985B')!==null?'':V[ver].t[i];
+
+// 已買的用實際金額和日期；還沒買的用計畫金額，日期過了就從今天算
+function lines(){const t=today(),L=[];
+  DD().forEach((b,i)=>{const p=Object.fromEntries(i<V[ver].o.length&&!rec(i)?plan(i).map(x=>x.slice(0,2)):[]);
+    new Set([...Object.keys(p),...Object.keys(R()[b.id]?.amt||{}).filter(c=>Object.hasOwn(E,c))]).forEach(c=>{const a=amt(b.id,c);
+      if(a!==null)L.push({c,a,d:dayOf(b.id)||b.d,ok:1});else L.push({c,a:p[c],d:b.d<t?t:b.d})})});
+  return L}
+function months(L,year){const m=Array(12).fill(0);
+  for(const x of L){const e=E[x.c],per=x.a*rate(x.c)/e.ex.length;
+    for(const y of [year-1,year])for(const k of e.ex){if(x.d>=y+'-'+k)continue;
+      const mm=(+k.slice(0,2)-1)+e.lag;if(y+Math.floor(mm/12)===year)m[mm%12]+=per}}
+  return m}
+const cal=(tx,s,e,de,x='')=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(tx)+`&dates=${s}/${e}&ctz=Asia/Taipei&details=`+encodeURIComponent(de)+x;
+const span=b=>`${+b.s.slice(5,7)}/${+b.s.slice(8)} 到 ${+b.d.slice(5,7)}/${+b.d.slice(8)}`;
+const qty=n=>`${yuan(n)} 股`, sub=(n,a)=>(n%1000?'零股，':`${n/1000} 張，`)+'約 '+wan(a);
+function gcal(b,i){const day=(b.s<today()?b.d:b.s).replace(/-/g,'');
+  return cal('買進第 '+(i+1)+' 批：'+plan(i).map(([c,a,n])=>`${c} ${E[c].n} ${qty(n)}`).join('、'),day+'T083000',day+'T090000',
+   plan(i).map(([c,a,n])=>`${c} ${E[c].n}：${qty(n)}（${sub(n,a)}）`).join('\n')+'\n'+span(b)+' 之間買完。'+b.t+'\n用限價單。')}
+
+const li=(a,b,s='',k='')=>`<li><div class="o"><span>${a}</span><span class="${k}">${b}</span></div>${s?`<small>${s}</small>`:''}</li>`;
+function render(){
+  const f=isF();$('fin').hidden=!f;$('toold').hidden=!f;$('oldv').hidden=f;
+  const slot=$(f?'fslot':'oslot');if($('tot').parentNode!==slot)slot.append($('tot'));
+  $('tmsg').className=set?'s':'s eg';$('tmsg').textContent=set?'只存在這支手機，不會上傳。':'現在用 100 萬當例子。請填你的金額，股數會跟著改。';
+  $('sync').textContent=note||'紀錄只存在這支手機。換手機或清除瀏覽資料就會不見。';
+  $('tag').textContent=f?'12/28 更新':'舊計畫，不要照著買';f?renderFinal():renderOld()}
+// 台股休市：週末、元旦、春節
+const shutDay=s=>[0,6].includes(new Date(U(s)).getUTCDay())||s==='2027-01-01'||(s>='2027-02-02'&&s<='2027-02-10');
+const day=s=>`${+s.slice(5,7)}月${+s.slice(8)}日`, dayw=s=>`${day(s)} 星期${wd(s)}`;
+const w1=n=>(n>=1e5?Math.round(n/1e4):Math.round(n/1e3)/10).toLocaleString('en-US')+' 萬元';
+const lotTx=n=>n%1000?(n>1000?`${Math.floor(n/1000)} 張又 ${n%1000} 股`:'零股'):`${n/1000} 張`;
+const howTx=n=>n%1000?(n>1000?`${Math.floor(n/1000)} 張，另外 ${n%1000} 股選「零股」`:`${yuan(n)} 股（選「零股」）`):`${n/1000} 張`;
+const bn=b=>b.lab||span(b), cn=['','一','兩','三','四','五'];
+// 比較表：現行、混合、GM。模擬估算，比例或占總額的比率
+const CMP=[
+ ['每年大約配息',['6.7%','6.6%','3.9%']],
+ ['配息降到近兩年最低時',['6.2%','6.1%','3.9%']],
+ ['平常靠配息，夠每年領 6% 嗎？',['夠','夠','不夠']],
+ ['每年領 6% 花掉，1 年後本金變多的機會',['45–48%','44–47%','41–42%']],
+ ['2 年後本金變多的機會',['44–48%','42–46%','38–39%']],
+ ['3 年後本金變多的機會',['43–48%','40–46%','35–37%']],
+ ['3 年後，把領走的錢加回來，比原來多的機會',['78–82%','80–84%','86–87%']],
+ ['3 年後運氣很差時，本金大約剩',[[.747,.763],[.76,.777],[.793,.8]]],
+ ['長期利率升 2 個百分點',['少 8%','少 5%','少 3%']],
+ ['像 2022 年，股票和債券一起跌',['少 15%','少 11%','大致打平']],
+ ['像 2008 年，股市大崩盤',['少 21%','少 22%','少 14%']]];
+
+function renderFinal(){
+  const v=V[ver],GM=ver==='gm',DF=v.D,NB=DF.length,t=today(),L=lines(),i=DF.findIndex((b,k)=>!done(k)),cnt=DF.filter((b,k)=>done(k)).length,none=i<0;
+  document.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ver));
+  $('fdesc').textContent=v.desc;
+  const oth=Object.values(led[GM?'final':'gm']).length;$('fmine').hidden=!oth;
+  $('fmine').textContent=GM?`你在現行版或混合版記過 ${oth} 批。那些不算在 GM 版裡，兩邊都買會超過你的總金額。`:`你在 GM 版記過 ${oth} 批。那些不算在這一版裡，兩邊都買會超過你的總金額。`;
+  $('fday').textContent=`今天 ${dayw(t)}`;
+  $('fnote').textContent=note;$('fnote').hidden=!note;
+  for(const k of ['fbuy','fend','fnact','how'])$(k).hidden=none;
+  let act=false;
+  if(none){$('fleft').textContent='都買完了';$('fwhen').textContent=`${cn[NB]}批都記錄了，接下來等配息入帳。`}
+  else{const b=DF[i],n=GM?0:days(t,b.s),m=days(t,b.d),N=`第 ${i+1} 批`;act=!GM&&n<=0&&(m<0||!shutDay(t));
+    const [h,s]=GM?['日期沒寫',i?`GM 只說 1/28 前後分三次買。${N}：`:`GM 沒說哪天買。${N}是：`]:n>0?['今天不用買',n===1?`明天 ${day(b.s)}起，買${N}：`:`再 ${n} 天，${md(b.s)}起買${N}：`]
+      :m<0?['還沒買嗎？',`${N}原本最晚 ${day(b.d)}。買了請按「我買好了」；還沒買，${shutDay(t)?'等開市再補買':'現在補買'}也可以。`]
+      :shutDay(t)?['今天休市',`等開市再買${N}：`]
+      :m===0?['今天要買完',`今天是${N}的最後一天：`]
+      :['今天可以買',`買${N}，${day(b.d)}前哪天都行：`];
+    $('fleft').textContent=h;$('fwhen').textContent=s;$('fdue').textContent=b.due||dayw(b.d);
+    const P=plan(i);
+    $('forders').innerHTML=P.map(([c,a,q])=>`<li><span><b>${c}</b>${E[c].n}</span><span class="r"><b>${qty(q)}</b>${lotTx(q)}，約 ${w1(a)}</span></li>`).join('');
+    $('fnrec').className=act||GM?'go':'';$('fncal').className=act?'btn':'btn go';
+    if(!GM)$('fncal').href=gcal(b,i);$('fncal').hidden=GM||b.d<t;$('fnrec').onclick=()=>open(i);
+    $('hows').innerHTML=[`打開你的證券 App，輸入代號：${P.map(([c])=>`${c} ${E[c].n}`).join('、')}。`,
+      `看一下現在的價格。這裡的股數是用 12/24 的收盤價算的：${P.map(([c])=>`${P.length>1?c+' '+E[c].n+' ':''}${F[c].p} 元`).join('、')}。`,
+      '選「買進」和「限價」。限價就是你最多願意付的價格，填當時畫面上最低的賣出價。',
+      '數量填 '+P.map(([c,a,q])=>(P.length>1?c+' '+E[c].n+' ':'')+howTx(q)).join('、')+'。',
+      '成交後，回來按「我買好了」。'].map(x=>`<li>${x}</li>`).join('')}
+  $('leaf').className='leaf'+(act?' act':'');
+  $('ftotbar').innerHTML=DF.map((b,k)=>`<i class="${done(k)?'y':''}"></i>`).join('');$('ftotbar').setAttribute('aria-label',`${cn[NB]}批已買 ${cnt} 批`);
+  $('fbt').textContent=`${v.n}：總共分${cn[NB]}批買`;
+  $('fprog').textContent=cnt===NB?`${cn[NB]}批都買好了。`:cnt?`已經買好 ${cnt} 批，還有 ${NB-cnt} 批。`:'分開買，不會全部買在同一個價格。';
+  $('ftime').innerHTML=DF.map((b,k)=>{const ok=done(k),n=GM?1:days(t,b.s),m=days(t,b.d),rd=dayOf(b.id),st=ok?'✓ 買好了':GM?'':n>0?`再 ${n} 天`:m>=0?'現在可以買':'還沒記錄';
+    return `<li class="${ok?'ok':n<=0?'on':''}"><details><summary><div class="d"><b>${k+1}. ${bn(b)}</b><span>${st}</span></div>`
+     +(ok?codes(k).map(c=>[c,amt(b.id,c)?'花了 '+wan(amt(b.id,c)):'沒買']):plan(k).map(([c,a,q])=>[c,qty(q)])).map(([c,x])=>`<div class="o"><span>${c} ${E[c].n}</span><span>${x}</span></div>`).join('')
+     +`<span class="more">${ok?'看紀錄':GM?'GM 怎麼說？':'為什麼選這幾天？'}</span></summary><div class="why"><p>${ok&&rd?md(rd)+'買進。':ver==='mix'&&k===2?'這一批改買短期債券，利率上升時跌得比較少。'+b.t:b.t}</p><div class="acts"><button type="button" data-k="${k}">${ok?'修改紀錄':'我買好了'}</button>`
+     +(ok||GM||b.d<t?'':`<a class="btn" target="_blank" rel="noopener" href="${esc(gcal(b,k))}">加到日曆</a>`)+`</div></div></details></li>`}).join('');
+  const [yr,yl]=v.y,per=x=>Math.round(total*x/12/100)*100,mo=x=>yuan(per(x)),pc=x=>(x*100).toFixed(1)+'%',cut=x=>yl+(x-F['0056'].lo)*(v.w['0056']||0)+(x-F['00919'].lo)*(v.w['00919']||0);
+  // 三版比較
+  const K=['final','mix','gm'],me=k=>K[k]===ver?' class="me"':'',mw=x=>total>=1e6?Math.round(x*total/1e4):(x*total/1e4).toFixed(1);
+  $('fcmps').textContent='有顏色的那一欄，是你現在看的版本。';
+  $('fcmp').innerHTML='<thead><tr>'+K.map((k,j)=>`<th scope="col"${me(j)}>${V[k].n}</th>`).join('')+'</tr></thead><tbody>'+CMP.map(([q,a])=>`<tr class="q"><th scope="row" colspan="3">${q}</th></tr><tr class="v">${a.map((x,j)=>`<td${me(j)}>${Array.isArray(x)?`${mw(x[0])}–${mw(x[1])} 萬`:x}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  $('fcmpn').innerHTML='<p><b>怎麼選？</b>現行版和混合版的第 1、2 批完全一樣，可以先買。1/28 看到聯準會的結果，再選第 3 批買哪一種。GM 版從第一批就不同，要買之前先決定。</p><p>這些是模擬估算，假設一開始就全部買齊，不是保證。</p>';
+  $('favg').textContent=mo(yr);
+  $('flow2').textContent=`這是${cn[NB]}批都買完後的平均。投入 ${wan(total)}，一年大約領 ${wan(Math.round(total*yr/1e3)*1e3)}，等於 ${pc(yr)}。照過去的實際配息算，不是保證。`;
+  $('fch').textContent=GM?'如果那 20% 移走，每個月剩多少':'配息變少的話，每個月剩多少';
+  $('fcase').innerHTML=(GM?[['70% 都在領息',mo(yr),yr],['移走 20% 之後',mo(.0277),.0277]]:[['和過去一樣',mo(yr),yr],['降到近兩年最低',mo(yl),yl],['兩檔高股息再縮水',`${mo(cut(.05))} 到 ${mo(cut(.06))}`,cut(.055)]])
+    .map(([a,x,z])=>`<li><div class="o"><span>${a}</span><b>${x} 元</b></div><div class="meter"><i style="width:${(z/yr*100).toFixed(1)}%"></i></div></li>`).join('');
+  $('fcn').textContent=GM?'只有 00985B 群益ESG投等債0-5 會配息。00646 元大S&P500 和 00662 富邦NASDAQ 都不配息。':`兩檔高股息是 0056 元大高股息和 00919 群益台灣精選高息。最後一種是假設它們一年只配 5% 到 6%，整體剩約 ${pc(cut(.05))} 到 ${pc(cut(.06))}。`+(ver==='mix'?'不夠的用現金補，配息縮到 5% 時大約可以補 6 年多。短期利率如果降 1 個百分點，配息低點也會掉到約 5.9%。':'不夠的用現金補，配息縮到 5% 時大約可以補 7 年多；如果台股又同時大跌，大約 5 年。');
+  $('fsave').innerHTML=GM?`<b>要每年領 6%，得賣股票補</b>6% 是平均每月 ${yuan(total*.06/12)} 元。配息只夠六成多，其他要每年賣一點股票。`:`<b>超過 6% 的先存起來</b>一年領到超過 6%（平均每月 ${yuan(total*.06/12)} 元）的部分，先放進現金，不要花掉。配息變少時就靠它補。`;
+  $('fyear').hidden=GM;
+  const M=months(L,2027),y=M.reduce((a,b)=>a+b,0),mx=Math.max(...M,1);
+  $('fyh').textContent=`2027 年會先領到約 ${(y/1e4).toFixed(1)} 萬元`;
+  $('fbars').innerHTML=M.map((x,k)=>`<div><span>${k+1}月</span><span><i style="width:${(x/mx*100).toFixed(1)}%"></i></span><b>${yuan(Math.round(x/100)*100)}</b></div>`).join('');
+  $('fbars').setAttribute('aria-label','2027 年每月估計入帳：'+M.map((x,k)=>`${k+1}月 ${yuan(x)} 元`).join('，'));
+  $('falloc').innerHTML=Object.entries(v.w).map(([c,w])=>[`${c} ${E[c].n}`,w,F[c].f]).concat(v.cash?[['現金',v.cash,'先不投資，配息不夠時拿來補。']]:[]).map(([n,w,x])=>`<li><span class="p">${Math.round(w*100)}%</span><b>${n}</b><span>${x}</span><small>約 ${wan(w*total)}元</small></li>`).join('');
+  const T=wan(total),Z=x=>wan(total*x),ten=['大約四成機會，不到一半','大約四成機會，不到一半','大約三成機會'][K.indexOf(ver)],y4=GM?3:4;
+  $('frisk').innerHTML=[
+    GM?['美股大崩盤',`${T}可能剩約 ${Z(.86)}`,'像 2008 年那樣，大約會少 14%。2022 年那種情況大致打平，不過那年是靠美元變貴補回來的。','']
+      :ver==='mix'?['股票和債券一起大跌',`${T}可能剩約 ${Z(.89)}`,'像 2022 年那樣，大約會少 11%；台幣同時升值會少更多。像 2008 年那種崩盤，大約會少 22%。','']
+      :['股票和債券一起大跌',`${T}可能剩 ${Z(.8).replace(' 萬','')} 到 ${Z(.87)}`,'像 2022 年那樣，一年大約會少 13% 到 20%。像 2008 年那種崩盤，大約會少 21%。',''],
+    GM?['台幣升值','換回台幣會變少','這一版全部是美元的債券和股票。台幣升值時，價格和配息都會變少。','']
+      :['利率大幅上升','債券會跌價',`00937B 群益ESG投等債20+ 最怕這個。利率每升 1 個百分點，價格大約跌 11%。${ver==='mix'?'這一版只放 20%，是現行版的一半。':''}`,''],
+    ['每年領 6% 出來花，十年後本金會變多嗎？',ten,`十次大約${y4===3?'三':'四'}次會變多，其他${y4===3?'七':'六'}次左右會比現在少。`,`<div class="ten" role="img" aria-label="十次裡大約${y4===3?'三':'四'}次">`+Array.from({length:10},(_,k)=>`<i class="${k<y4?'y':''}"></i>`).join('')+'</div>']
+    ].map(([a,b,c,d])=>`<li><h3>${a}</h3><b>${b}</b>${d}<p>${c}</p></li>`).join('')+'<li>以上都是用過去資料做的粗估，不是保證。</li>';
+  const oc=['bal','cash','profit'].reduce((z,g)=>z+Object.keys(led[g]).length,0);
+  $('oldrec').textContent=oc?`你在舊計畫記過 ${oc} 筆買進，紀錄都還在。`:'';
+  $('risk').textContent='配息每次都會變，這裡用過去的實際配息估。三個版本的比較是電腦模擬，換一組假設，數字就會不同。';
+  $('asof').textContent=GM?'':'00937B 群益ESG投等債20+ 有約 17% 放在甲骨文和 Charter 兩家公司，其中一家信用變差，價格會受影響。';
+  $('src').innerHTML='資料來源：'+Object.keys(V[ver].w).map(c=>`<a href="https://www.etfinfo.tw/etf/${c}${F[c].r?'/dividend':''}" target="_blank" rel="noopener">${c} ${E[c].n}</a>`).concat(['<a href="https://www.twse.com.tw/holidaySchedule/holidaySchedule?response=html" target="_blank" rel="noopener">證交所休市日</a>','<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">聯準會會議日期</a>']).join('、')}
+function renderOld(){
+  const v=V[ver],g=v.g,P=g==='profit',t=today(),L=lines(),i=D.findIndex((b,k)=>has(k)&&!done(k));
+  for(const k of ['bal','cash','profit'])$('t-'+k).setAttribute('aria-pressed',k===g);
+  $('flow').hidden=P;$('signal').hidden=!P;
+  $('when').textContent='舊版計畫';$('left').textContent='不要照著買';$('orders').innerHTML='';$('tip').textContent='下面保留當時的內容，方便對照。要買請看現在的三個版本。';
+  // 現金流
+  if(!P){const full=L.reduce((s,x)=>s+x.a*E[x.c].r,0),hi=L.reduce((s,x)=>s+x.a*(E[x.c].hi||E[x.c].r),0),m=months(L,2027),sum=m.reduce((a,b)=>a+b,0),mx=Math.max(...m,1);
+  $('avg').textContent=yuan(Math.round(full/12/100)*100);
+  $('hi').textContent=`一年約 ${(full/1e4).toFixed(1)} 萬，台股只用 ${g==='cash'?'5% 到 6%':'5%'} 保守估。如果台股 ETF 維持今年的高配息，每月約 ${(hi/12/1e4).toFixed(1)} 萬，但不要當成固定收入。`;
+  $('yh').textContent=`2027 年會領到約 ${(sum/1e4).toFixed(1)} 萬`;
+  $('bars').innerHTML=m.map((x,k)=>`<div>${(x/1e4).toFixed(1)}<i style="height:${(x/mx*118).toFixed(0)}px"></i><span>${k+1}</span></div>`).join('');
+  $('bars').setAttribute('aria-label','2027 年每月估計入帳：'+m.map((x,k)=>`${k+1}月 ${yuan(x)} 元`).join('，'));
+  const own=L.filter(x=>x.ok),inv=own.reduce((s,x)=>s+x.a,0),tot=total*(1-v.cash);
+  $('inv').innerHTML=`已買進 <b>${wan(inv)}</b>，計畫共 ${wan(tot)}`;
+  $('invbar').style.width=Math.min(100,inv/tot*100)+'%';
+  $('got').textContent=inv?`照這裡記錄的部分，平均每月約領 ${yuan(own.reduce((s,x)=>s+x.a*E[x.c].r,0)/12)} 元。`:''}
+  else $('scen').innerHTML=[['照多數預測','加權到 54,000，標普到 8,250',.3],['照較低預測','加權到 50,000，標普到 7,700',.2],['壞情況','股市大跌，台幣又升值',-.36]].map(([a,b,x])=>li(a,(x>0?'+':'−')+Math.abs(x*100).toFixed(0)+'%',b+`，約${x>0?'賺':'虧'} ${wan(Math.abs(x)*total)}`)).join('');
+  // 市場
+  $('mkt').innerHTML=[...MK,['這個計畫',SO[g]]].map(([a,b])=>`<li><b>${a}</b><br>${nm(b)}</li>`).join('');
+  const al={};v.o.forEach(o=>{for(const c in o)al[c]=(al[c]||0)+o[c]});
+  // 時間
+  $('th').textContent='買進時間';
+  $('tn').textContent='當時排的日期，現在不要照著買。';
+  $('time').innerHTML=[...D.map((b,k)=>({...b,k})).filter(b=>has(b.k)||old(b.k).length),...INFO.filter(x=>!x.c||x.c in al)].sort((a,b)=>a.d<b.d?-1:1).map(b=>{
+    if(b.k===undefined)return `<li class="info"><b>${md(b.d)}　${b.t}</b><br>${b.s}</li>`;
+    const ok=done(b.k),n=days(t,b.d),st=ok?'✓ 已買進':'',rd=dayOf(b.id);
+    return `<li><div class="d"><b>${md(b.d)}${b.by?'前':''}</b><span>${st}</span></div>`
+     +plan(b.k).map(([c,a])=>{const r=amt(b.id,c);return `<div class="o"><span>${c} ${E[c].n}</span><span>${r!==null?'實付 '+wan(r):wan(a)}</span></div>`}).join('')
+     +old(b.k).map(([c,a])=>`<div class="o"><span>${c} ${E[c].n}（原計畫）</span><span>實付 ${wan(a)}</span></div>`).join('')
+     +`<p class="s">${ok&&rd?md(rd)+'買進。':nm(why(b.k))}</p>`+(R()[b.id]?`<div class="acts"><button type="button" data-k="${b.k}">修改紀錄</button></div>`:'')+`</li>`}).join('');
+  // 條件
+  $('sh').textContent=P?'什麼時候加碼、什麼時候賣':'沒有預定賣出日';
+  $('sn').textContent=P?'點位取自投顧公開的 2027 年高低點預測，看加權指數收盤價。':'這個計畫是長期持有、領配息，所以沒有賣出日，只看下面這些條件。';
+  const LIM=['下單','一律用限價單，不用市價單。'];
+  $('stop').innerHTML=(P?[['跌到 36,500','投顧預測低點的中位數。下一批提前買。'],['跌到 33,000','華南投顧預測的低點。剩下的全部買完。'],['先停','台積電或美國大型雲端公司下修 AI 投資，先停一批，重新評估。'],['漲到 54,000','投顧預測高點的中位數，賣三分之一。'],['漲到 57,000','九家投顧裡最高的高點，再賣三分之一。剩下的長期持有。'],LIM]
+   :[['先等','債券 ETF 的市價比淨值高 0.5% 以上，等溢價降下來再買。'],
+    g==='cash'&&['換掉','美國景氣明顯轉弱，就把 00953B 換成 00985B。'],
+    ['提前買','加權指數跌到 36,500 點，把下一批股票提前買。這是投顧預測低點的中位數。'],
+    ['檢查','高股息 ETF 連兩次減少配息，先停買那一檔。'],LIM]).filter(Boolean).map(([a,b])=>`<li><b>${a}</b><span>${nm(b)}</span></li>`).join('');
+  // 配置
+  $('vnote').textContent=nm(v.note);
+  $('alloc').innerHTML=Object.entries(al).map(([c,a])=>[`${c} ${E[c].n}`,a,P||!E[c].r?E[c].f:`${E[c].f}，以年配息率 ${+(E[c].r*100).toFixed(2)}% 估`]).concat(v.cash?[['現金',v.cash,'生活預備金，不投入']]:[])
+    .map(([n,a,s])=>`<li><div class="o"><span>${n}</span><span>${wan(a*total)}</span></div><div class="meter"><i style="width:${a*100}%"></i></div><small>${s}</small></li>`).join('');
+  // 比較
+  $('cmpl').innerHTML=['plus','cash','profit'].map(k=>{const w=V[k],y=w.o.reduce((s,o)=>s+Object.entries(o).reduce((z,[c,a])=>z+a*E[c].r,0),0)*total/12;
+    return `<button type="button" data-g="${w.g}" aria-current="${w.g===g}"><b>${{bal:'平衡',cash:'最高現金流',profit:'最大獲利'}[w.g]}</b><span>${w.g==='profit'?'不靠配息':`每月約 ${yuan(Math.round(y/100)*100)} 元`}</span><small>壞情況帳面約少 ${wan(w.bad*total)}（${Math.round(w.bad*100)}%）</small></button>`}).join('');
+  $('risk').textContent=nm(v.risk);
+  $('asof').textContent=P?'報酬是依指數目標換算的粗估，沒有算進費用、稅和匯率。':'債券用近一年實際配息率。'+(g==='cash'?'近一年 00919 是 15.96%，00878 是 12.17%，0056 是 11.14%，這裡只用 6%、5%、5%':'近一年 00878 是 12.17%，00713 是 7.38%，這裡都只用 5%')+'，因為 12 月已有 18 檔 ETF 減少配息。每月入帳依 2026 年的除息和發放日推估，實際可能差幾週。';
+  const S=[...Object.keys(al).map(c=>[c,`https://www.etfinfo.tw/etf/${c}`]),['九家投顧台股預測','https://newtalk.tw/news/view/2026-12-14/1076940'],['中信投顧預測','https://www.knews.com.tw/news/6BE5146F25205C22209975D8A91EF712'],['華南投顧預測','https://www.ctee.com.tw/news/20261219700261-430503'],['高盛台股看法','https://www.ctee.com.tw/news/20261123700205-439901'],['張錫看台股','https://finance.ettoday.net/news/3293995'],['標普 500 目標','https://tldrdailynews.com/news/business/finance/2027-market-outlooks-split-bulls-target-9000-bears-warn-of-15percent-drop-fktjldo3lx'],['標普 500 平均目標','https://journalarta.com/en/2026/12/21/wall-street-strategists-trim-sp-500-forecasts-after-fed-hikes-but-still-see-a-13-gain-in-2027/'],['債市看法','https://www.ctee.com.tw/news/20261224700318-439901'],['違約率','https://udn.com/news/story/123006/9931442'],['台幣看法','https://udn.com/news/story/7239/9930131'],['聯準會會議日期','https://federalreserve.gov/monetarypolicy/fomccalendars.htm'],['台股休市日','https://www.managertoday.com.tw/articles/view/73560']];
+  $('src').innerHTML='資料來源：'+S.map(([a,u])=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join('、');
+}
+
+function open(i){const b=DD()[i],r=R()[b.id];cur=i;
+  $('dt').textContent=`第 ${num(i)} 批買了多少？`;
+  $('fields').innerHTML=codes(i).map(c=>[c,plan(i).find(x=>x[0]===c)?.[1]??0]).map(([c,a])=>`<label for="f-${c}">${c} ${E[c].n}（元）<input id="f-${c}" inputmode="numeric" autocomplete="off" value="${esc(yuan(amt(b.id,c)??a))}"></label>`).join('');
+  $('f-date').value=dayOf(b.id)||today();$('del').textContent='刪除這筆紀錄';
+  $('del').hidden=!r;$('err').hidden=true;$('dlg').showModal()}
+const shut=()=>{cur=null;$('dlg').close()};
+const store=()=>{note=keep()?'紀錄已儲存在這支手機。':'這支手機的瀏覽器不讓網頁保存紀錄，關掉後會消失。';render()};
+$('cancel').onclick=shut;$('dlg').addEventListener('close',()=>{cur=null});
+for(const k of ['time','ftime'])$(k).addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)open(+b.dataset.k)});
+$('form').addEventListener('submit',e=>{e.preventDefault();
+  const b=DD()[cur],a={...(R()[b.id]?.amt||{})},fail=m=>{$('err').textContent=m;$('err').hidden=false};
+  for(const c of codes(cur)){const s=$('f-'+c).value.replace(/[,\s，]/g,''),n=Number(s);
+    if(s===''||!(n>=0)||n>1e9)return fail(`${c} 的金額請填數字，沒買填 0。`);a[c]=Math.round(n)}
+  const d=$('f-date').value;if(!d)return fail('請選買進日期。');if(d>today())return fail('買進日期不能晚於今天。');
+  led[V[ver].g]={...R(),[b.id]:{date:d,amt:a}};shut();store()});
+$('del').onclick=()=>{const n={...R()};delete n[DD()[cur].id];led[V[ver].g]=n;shut();store()};
+const go=(k,top)=>{ver=k==='bal'?'plus':k;if(isF())tab=ver;else oldVer=ver;note='';keep();render();if(top)scrollTo(0,0)};
+for(const k of ['bal','cash','profit'])$('t-'+k).onclick=()=>go(k);
+$('cmpl').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)go(b.dataset.g,1)});
+$('goold').onclick=()=>go(oldVer==='plus'?'bal':oldVer,1);$('back').onclick=()=>go(tab,1);
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v)});
+$('total').value=set?String(total/1e4):'';
+$('total').addEventListener('input',e=>{const n=Number(e.target.value.replace(/[,\s，]/g,'')),empty=e.target.value.trim()==='';
+  if(n>=10&&n<=1e5){total=Math.round(n*1e4);set=true;keep()}else if(empty){total=1e6;set=false;keep()}
+  render();if(!empty&&!(n>=10&&n<=1e5))$('tmsg').textContent='請填 10 到 100,000 之間的數字。'});
+render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+}
+</script>
+</body>
+</html>
